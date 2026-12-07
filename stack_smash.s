@@ -8,13 +8,24 @@ normal_input:
 oversized_lab_input: 
     .word 10, 20, 30, 40, 50, 60, 70, 80, 0, 0x22222222
 
+# Results area: what is expected after each run/test case call (1, 2, 3, 4)
+result_normal: 
+    .word 0
+result_vulnerable:
+    .word 0
+result_bound:
+    .word 0
+result_canary:
+    .word 0
+
+
 .text
 main: 
 #Make the frame
     la a0, frame
     jal ra, init_frame
 
-#Test case: vulnerable_model(%frame, normal_input, 8) 
+#Test Case 1: vulnerable_model(%frame, normal_input, 8) 
    
     la a0, frame
     la a1, normal_input
@@ -23,7 +34,51 @@ main:
 
     
  # Make a0 to status_code(outcome)
+    jal ra, status_code  # a0 = status_code(outcome)
+
+    la t0, result_normal
+    sw a0, 0(t0)
+
+#Test Case 2: vulnerable_model(%frame, oversized_lab_input, 10) -> expect outcome 1, saved status 2
+
+    la a0, frame
+    jal ra, init_frame
+
+    la a0, frame
+    la a1, oversized_lab_input
+    li a2, 10
+    jal ra, vulnerable_model
+
     jal ra, status_code
+    la t0, result_vulnerable
+    sw a0, 0(t0)
+
+#Test Case 3: with_bound(%frame, oversized_lab_input, 10) -> expect outcome 2, saved status 3
+    la a0, frame
+    jal ra, init_frame
+    
+    la a0, frame
+    la a1, oversized_lab_input
+    li a2, 10
+    jal ra, with_bound
+
+    jal ra, status_code
+    la t0, result_bound
+    sw a0, 0(t0)
+
+#Test Case 4: with_canary(%frame, oversized_lab_input, 10) -> expect outcome 3, saved status 4
+    la a0, frame
+    jal ra, init_frame
+
+    la a0, frame
+    la a1, oversized_lab_input
+    li a2, 10
+    jal ra, with_canary
+
+    jal ra, status_code
+    la t0, result_canary
+    sw a0, 0(t0)
+
 
 halt:
     li a7, 10
@@ -134,6 +189,7 @@ canary_detected:
     li a0, 3  #return canary_detected (3)
     ret
     
+
 status_code: 
     li t0, 0
     beq a0, t0, status_1
