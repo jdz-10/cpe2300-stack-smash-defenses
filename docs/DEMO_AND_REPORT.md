@@ -6,11 +6,10 @@ Record only completed work and reproducible evidence.
 
 | Scenario | Expected result | Save |
 | --- | --- | --- |
-| Normal input | Normal return | Status + memory screenshot |
-| Exactly 8 words | Normal return | Status + final buffer observation |
-| Fixed oversized vulnerable model | Harmless `win()` outcome | Before/after return-target model state + status |
-| Same input, bounds check | Input rejected | Rejection status; no `win()` |
-| Same input, canary stretch | Canary detected | Canary observation + status |
+| Normal input | `result_normal = 1` | Result-word memory screenshot |
+| Fixed oversized vulnerable model | `result_vulnerable = 2` | `frame + 36` marker plus result word |
+| Same input, bounds check | `result_bound = 3` | Result word; no modelled win marker |
+| Same input, canary stretch | `result_canary = 4` | Canary observation plus result word, if verified |
 
 Record input, expected result, actual result, pass/fail, commit hash, and screenshot/video location for every test.
 
@@ -21,7 +20,8 @@ Record input, expected result, actual result, pass/fail, commit hash, and screen
 3. Run normal input and explain the observation.
 4. Run the vulnerable model and explain the harmless `win()` status.
 5. Run the exact same input against the bounds check.
-6. Show the canary comparison if complete.
+6. Stop at `halt` and show the four stored result words.
+7. Show the canary comparison only if its status 4 result is verified.
 
 ## Report outline
 
@@ -30,7 +30,7 @@ Record input, expected result, actual result, pass/fail, commit hash, and screen
 3. Frame/control-flow diagram and exact offsets.
 4. Work division and integration.
 5. Objective progress with evidence.
-6. Routine design, register plan, and status display.
+6. Routine design, register plan, and saved-result/debugger evidence.
 7. Build/run instructions for the single handwritten assembly file.
 8. Test table: scenario → input → expected → actual → pass/fail.
 9. Screenshots.

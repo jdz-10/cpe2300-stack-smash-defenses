@@ -8,7 +8,7 @@ This guide assumes no prior C, RISC-V, or security background. It explains the c
 - **Memory** is a large collection of addressed storage locations.
 - A **load** reads memory into a register; a **store** writes a register value to memory.
 
-The Playground also shows a **framebuffer**: memory whose values become pixels. A simple color or label can communicate the current test outcome.
+The Playground may also show a **framebuffer**: memory whose values become pixels. The current submitted scope uses saved result words and debugger inspection rather than a framebuffer UI.
 
 ## Functions, return addresses, and the stack
 
@@ -49,15 +49,14 @@ A **canary** is a known marker between a buffer and important stored state. Chec
 
 ## Evidence you need
 
-For each case, capture a visible status plus the relevant Playground memory/register observation.
+For each case, capture the saved status word plus the relevant Playground memory/register observation.
 
 | Case | Expected result |
 | --- | --- |
-| Normal, up to 8 words | Normal return |
-| Boundary, exactly 8 words | Normal return |
-| Fixed oversized model input | Benign `win()` result in vulnerable model |
-| Same input, bounds-checked path | Input rejected |
-| Same input, canary stretch | Canary detected |
+| Normal, up to 8 words | `result_normal = 1` |
+| Fixed oversized model input | `result_vulnerable = 2` |
+| Same input, bounds-checked path | `result_bound = 3` |
+| Same input, canary stretch | `result_canary = 4` if verified |
 
 ## Before writing assembly
 
@@ -67,4 +66,4 @@ For each case, capture a visible status plus the relevant Playground memory/regi
 - Use the same fixed cases in every comparison.
 - Add stretch work only after required tests pass.
 
-Continue with the [translation plan](TRANSLATION_PLAN.md).
+Continue with the [translation plan](TRANSLATION_PLAN.md) and [results guide](RESULTS_AND_DEMO.md).

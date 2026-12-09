@@ -2,13 +2,13 @@
 
 `reference_model.c` is a design specification. Do not mechanically convert it or submit generated assembly. Each student must write, trace, and explain their own routines.
 
-## Build in this order
+## Implemented test-driver order
 
 1. Initialize the model frame.
-2. Copy and display one normal fixed input.
-3. Add the fixed vulnerable-model comparison and harmless `win()` status.
-4. Add the required bounds check and retest the identical input.
-5. Add the canary only after the required path is stable.
+2. Run the normal fixed input and save status 1.
+3. Reinitialize the frame, run the controlled oversized-model comparison, and save status 2.
+4. Reinitialize the frame, run the bounds-checked path with the same input, and save status 3.
+5. Reinitialize the frame, run the canary stretch path, and save status 4 only after verifying it.
 
 ## Model layout
 
@@ -28,7 +28,7 @@ Each word offset is `slot × 4` bytes. Decide the base address/frame layout your
 | `copy_vulnerable_model` | Controlled copy across *logical* boundary for fixed class model. | Changed marker + harmless status. |
 | `copy_with_bound` | Compare requested count with 8 before any copy. | Rejection status; no `win()`. |
 | `copy_with_canary` | Stretch: check marker before accepting return. | Canary-detected status. |
-| Status/display | Map outcome to simple framebuffer/MMIO state. | Screenshot per outcome. |
+| `status_code` and `result_*` | Map each raw outcome to a saved status word. | Memory view shows 1, 2, 3, and 4. |
 
 ## Register plan template
 
@@ -38,7 +38,7 @@ Each word offset is `slot × 4` bytes. Decide the base address/frame layout your
 | Input pointer | TBD | Advances during copy. |
 | Count | TBD | Compare to capacity. |
 | Loop index | TBD | Computes word offset. |
-| Outcome | TBD | Passed to display routine. |
+| Outcome | TBD | Saved to the appropriate `result_*` word after `status_code`. |
 
 ## Frequent mistakes
 
@@ -48,4 +48,4 @@ Each word offset is `slot × 4` bytes. Decide the base address/frame layout your
 - Comparing different inputs on vulnerable and protected paths.
 - Starting the canary before the bounds check works.
 
-The required version is finished when normal and boundary tests return normally, the vulnerable model reaches only the harmless `win()` outcome for the fixed case, and the bounds-checked version rejects that same case.
+The required version is verified when the saved result words show status 1 for the normal case, 2 for the controlled vulnerable model, and 3 for the bounds-checked path. Status 4 is verified only when the canary result is observed in memory. See the [results guide](RESULTS_AND_DEMO.md).
