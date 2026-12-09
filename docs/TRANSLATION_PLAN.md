@@ -1,51 +1,32 @@
-# Translation Plan: C Model to Hand-Written RISC-V
+# Implementation Reference
 
-`reference_model.c` is a design specification. Do not mechanically convert it or submit generated assembly. Each student must write, trace, and explain their own routines.
+`reference_model.c` defines the same deterministic model implemented by `stack_smash.s`. The assembly source is organized as follows.
 
-## Implemented test-driver order
+| Assembly item | Function in the model |
+| --- | --- |
+| `frame` | Reserves 40 bytes for ten model words. |
+| `normal_input` | Supplies eight words that fit in the logical buffer. |
+| `oversized_lab_input` | Supplies ten fixed words; the final word is `0x22222222`. |
+| `init_frame` | Clears the model and writes the normal marker plus the canary marker. |
+| `vulnerable_model` | Copies no more than ten model words and checks slot 9 for the benign marker. |
+| `with_bound` | Compares count with eight before entering its copy loop. |
+| `with_canary` | Calls the vulnerable model, then checks the canary at frame offset 32. |
+| `status_code` | Converts raw outcomes into stored project status values. |
 
-1. Initialize the model frame.
-2. Run the normal fixed input and save status 1.
-3. Reinitialize the frame, run the controlled oversized-model comparison, and save status 2.
-4. Reinitialize the frame, run the bounds-checked path with the same input, and save status 3.
-5. Reinitialize the frame, run the canary stretch path, and save status 4 only after verifying it.
+## Test-driver sequence
 
-## Model layout
+The `main` routine initializes the frame before every test, invokes a selected routine, maps its raw outcome through `status_code`, and stores the mapped value in a dedicated result word. Reinitialization prevents a previous test from affecting the next test.
 
-| Slot | Meaning | Requirement |
-| ---: | --- | --- |
-| 0–7 | Logical eight-word buffer | Required |
-| 8 | Canary marker | Stretch |
-| 9 | Modelled saved return target | Required for comparison |
+## Register roles
 
-Each word offset is `slot × 4` bytes. Decide the base address/frame layout yourselves and document it in the report.
+| Register role | Use in the implementation |
+| --- | --- |
+| `a0` | Frame base before a call; raw outcome or status value after a call. |
+| `a1` | Input-array base address. |
+| `a2` | Input word count. |
+| `t0` through `t4` | Loop index, offsets, temporary values, and result-word address. |
+| `sp` and `ra` | Temporary stack storage and return control in `with_canary`. |
 
-## Routine checklist
+## Result storage
 
-| Model routine | Your assembly responsibility | Evidence |
-| --- | --- | --- |
-| `init_frame` | Clear slots and write known markers. | Initial memory observation. |
-| `copy_vulnerable_model` | Controlled copy across *logical* boundary for fixed class model. | Changed marker + harmless status. |
-| `copy_with_bound` | Compare requested count with 8 before any copy. | Rejection status; no `win()`. |
-| `copy_with_canary` | Stretch: check marker before accepting return. | Canary-detected status. |
-| `status_code` and `result_*` | Map each raw outcome to a saved status word. | Memory view shows 1, 2, 3, and 4. |
-
-## Register plan template
-
-| Role | Your chosen register | Preservation note |
-| --- | --- | --- |
-| Frame base / `sp` | TBD | Keep valid through routine. |
-| Input pointer | TBD | Advances during copy. |
-| Count | TBD | Compare to capacity. |
-| Loop index | TBD | Computes word offset. |
-| Outcome | TBD | Saved to the appropriate `result_*` word after `status_code`. |
-
-## Frequent mistakes
-
-- Forgetting that a word is four bytes.
-- Using a temporary across a function call without preserving it.
-- Not restoring saved registers or stack space before return.
-- Comparing different inputs on vulnerable and protected paths.
-- Starting the canary before the bounds check works.
-
-The required version is verified when the saved result words show status 1 for the normal case, 2 for the controlled vulnerable model, and 3 for the bounds-checked path. Status 4 is verified only when the canary result is observed in memory. See the [results guide](RESULTS_AND_DEMO.md).
+The result words are contiguous. At `halt`, `t0` still holds the address of `result_canary`; the preceding three words hold the normal, vulnerable-model, and bounds-check statuses. The verification details are in [Results Reference](RESULTS_AND_DEMO.md).

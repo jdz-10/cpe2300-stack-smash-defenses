@@ -1,69 +1,35 @@
-# Beginner Guide
+# Technical Primer
 
-This guide assumes no prior C, RISC-V, or security background. It explains the class project model, not a method for affecting real software.
+## Registers and memory
 
-## The machine in three ideas
+RISC-V registers hold temporary values inside the processor. Memory holds values at numbered addresses. A load reads memory into a register; a store writes a register value to memory. The project uses addresses and word offsets to represent a deterministic frame model.
 
-- A **register** is small storage inside the CPU. RISC-V names registers `x0` through `x31`.
-- **Memory** is a large collection of addressed storage locations.
-- A **load** reads memory into a register; a **store** writes a register value to memory.
+## Functions and returns
 
-The Playground may also show a **framebuffer**: memory whose values become pixels. The current submitted scope uses saved result words and debugger inspection rather than a framebuffer UI.
+A function performs one task and returns control to its caller. RISC-V conventionally uses `ra` for a return address and `sp` for the stack pointer. The canary routine saves `ra` and the model-frame address before it calls another routine, then restores them before returning.
 
-## Functions, return addresses, and the stack
+## Logical frame model
 
-A **function** completes one task. A caller transfers control to it and expects execution to resume afterward. The expected next location is the **return address**; RISC-V conventionally keeps it in `ra`.
-
-The **stack** stores temporary function data. Each active function has a **stack frame**, conceptually like this:
+The project does not rely on an arbitrary host compiler stack layout. It explicitly reserves ten 32-bit words:
 
 ```text
-logical buffer[0] ... buffer[7]
-optional canary marker
-modelled saved return target
+slots 0-7  logical buffer
+slot 8     canary marker: 0xC0DEF00D
+slot 9     modelled target: normal marker or harmless win marker
 ```
 
-`sp` is the stack pointer. Your report must state the exact layout and offsets used by your own assembly, and every routine must follow that agreement.
+Each word is four bytes. The canary and modelled target therefore appear at byte offsets 32 and 36 from the frame base.
 
-## The controlled buffer model
+## Controlled boundary crossing
 
-The project’s logical buffer has eight words: valid indexes are 0–7. A write at index 8 crosses the intended boundary.
+The normal input has eight words. The fixed oversized input has ten words. In the vulnerable model, the ninth and tenth writes reach the canary and modelled target slots. The final value is the harmless marker `0x22222222`, which the model recognizes as a benign `win()` result. This behavior is confined to the class model.
 
-Real out-of-bounds behavior is dangerous and unpredictable. [`reference_model.c`](../reference_model.c) avoids that: it represents the frame as labelled slots, making the demonstration deterministic. The vulnerable course model permits one fixed oversized input to cross the logical boundary and select a harmless `win()` outcome. It is confined to the model/emulator.
+## Defenses
 
-## Required defense: bounds checking
+`with_bound` compares the requested count with capacity before the copy loop. A count greater than eight is rejected, so the frame model is not modified by that case.
 
-Check the requested count *before* writing:
+`with_canary` is a detection mechanism. It permits the controlled model copy, then compares the stored marker with `0xC0DEF00D`. A mismatch produces the canary-detected result. Bounds checking prevents the write; a canary detects evidence that the boundary was crossed.
 
-```text
-if count > capacity:
-    reject input
-else:
-    copy count values
-```
+## Status mapping
 
-Here, capacity is eight words. The required protected path must reject the exact oversized input used by the vulnerable model.
-
-## Stretch defense: stack canary
-
-A **canary** is a known marker between a buffer and important stored state. Check it before returning. If it changed, report detection instead of accepting the result. Canaries help detect overwrites but do not replace bounds checks.
-
-## Evidence you need
-
-For each case, capture the saved status word plus the relevant Playground memory/register observation.
-
-| Case | Expected result |
-| --- | --- |
-| Normal, up to 8 words | `result_normal = 1` |
-| Fixed oversized model input | `result_vulnerable = 2` |
-| Same input, bounds-checked path | `result_bound = 3` |
-| Same input, canary stretch | `result_canary = 4` if verified |
-
-## Before writing assembly
-
-- Draw the exact frame layout and byte offsets.
-- Decide register ownership and save/restore rules.
-- Write the normal path first.
-- Use the same fixed cases in every comparison.
-- Add stretch work only after required tests pass.
-
-Continue with the [translation plan](TRANSLATION_PLAN.md) and [results guide](RESULTS_AND_DEMO.md).
+The routines return raw outcomes from 0 through 4. `status_code` maps the four meaningful test outcomes to the saved values 1 through 4. The result words retain those values after `a0` is reused by later calls.

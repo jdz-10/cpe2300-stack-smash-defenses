@@ -1,55 +1,18 @@
-# Demo, Evidence, and Report Checklist
+# Verification Reference
 
-Record only completed work and reproducible evidence.
+## Expected observations
 
-## Test matrix
+| Scenario | Expected observation |
+| --- | --- |
+| Normal input | `result_normal` stores 1; the modelled target remains the normal marker. |
+| Oversized vulnerable-model input | `result_vulnerable` stores 2; `frame + 36` becomes `0x22222222` before reinitialization. |
+| Same input with bounds check | `result_bound` stores 3; the copy loop is skipped. |
+| Same input with canary check | `result_canary` stores 4 when the changed canary is detected. |
 
-| Scenario | Expected result | Save |
-| --- | --- | --- |
-| Normal input | `result_normal = 1` | Result-word memory screenshot |
-| Fixed oversized vulnerable model | `result_vulnerable = 2` | `frame + 36` marker plus result word |
-| Same input, bounds check | `result_bound = 3` | Result word; no modelled win marker |
-| Same input, canary stretch | `result_canary = 4` | Canary observation plus result word, if verified |
+## Report evidence
 
-Record input, expected result, actual result, pass/fail, commit hash, and screenshot/video location for every test.
+The clearest evidence set consists of a result-word memory view, a view of `frame + 36` after the vulnerable-model test, the tested source revision, and a table that distinguishes expected outcomes from observed outcomes.
 
-## Live demo
+## Design limitations
 
-1. State that this is an isolated emulator model only.
-2. Show the frame/control-flow diagram.
-3. Run normal input and explain the observation.
-4. Run the vulnerable model and explain the harmless `win()` status.
-5. Run the exact same input against the bounds check.
-6. Stop at `halt` and show the four stored result words.
-7. Show the canary comparison only if its status 4 result is verified.
-
-## Report outline
-
-1. Cover: title, two members, repository link.
-2. Core goals and stretch features.
-3. Frame/control-flow diagram and exact offsets.
-4. Work division and integration.
-5. Objective progress with evidence.
-6. Routine design, register plan, and saved-result/debugger evidence.
-7. Build/run instructions for the single handwritten assembly file.
-8. Test table: scenario → input → expected → actual → pass/fail.
-9. Screenshots.
-10. Challenges and lessons learned.
-
-## Viva prompts
-
-- What do `sp` and `ra` mean in your program?
-- Why is index 8 outside an eight-word buffer?
-- Why does the vulnerable model produce the `win()` status?
-- Why does the bounds check stop the same case?
-- What does a canary add, and why is it not a replacement for bounds checking?
-- Which memory, register, or screen observation proves each result?
-
-## Final checks
-
-- [ ] Replace all workbook `TBD` fields and link this repository.
-- [ ] Run every planned test and record actual results.
-- [ ] Verify the single assembly file in the Playground.
-- [ ] Ensure screenshots match documented test inputs.
-- [ ] Make sure both teammates can modify and explain their own routines.
-- [ ] Include an honest AI-use disclosure that follows course policy.
+The implementation is a deterministic emulator model. It does not accept arbitrary external input, execute an injected payload, or operate on a host program. Its purpose is to demonstrate the relationship among a bounded frame model, an oversized fixed input, control-flow state, and defensive checks.

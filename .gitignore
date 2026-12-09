@@ -7,3 +7,6 @@
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local working drafts (kept outside version control)
+Stack_Smash_Project_Report_Draft.docx
