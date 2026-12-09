@@ -39,4 +39,4 @@ The values above are project status values, not operating-system exit codes. See
 
 ## AI-use disclosure
 
-AI assistance was used for high-level project planning, concept explanations, test-plan organization, documentation drafting, and code-review/debugging explanations. AI was not used to generate the submitted RISC-V assembly. The project authors remain responsible for understanding, explaining, and modifying every submitted assembly routine.
+AI assistance was used for high-level project planning, concept explanations, test-plan organization, and documentation drafting. AI was not used to generate the submitted RISC-V assembly. The project authors remain responsible for understanding, explaining, and modifying every submitted assembly routine.
